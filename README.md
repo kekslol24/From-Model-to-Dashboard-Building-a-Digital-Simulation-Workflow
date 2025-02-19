@@ -1,5 +1,4 @@
 # From Model to Dashboard: Building a Digital Simulation Workflow
-# From Model to Dashboard: Building a Digital Simulation Workflow  
 
 ## Project Overview  
 This project is part of our studies and focuses on developing a digital simulation workflow using Discrete Event Simulation (DES). The goal is to model, simulate, and visualise a process using Python and containerised environments.  
