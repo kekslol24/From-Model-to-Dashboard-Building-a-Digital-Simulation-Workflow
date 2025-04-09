@@ -6,5 +6,6 @@ numpy
 salabim
 greenlet
 pandas
+matplotlib.pyplot
 
 #for 3D Animations: pyopengl at https://github.com/cgohlke/pyopengl-build/releases/tag/v3.1.8
