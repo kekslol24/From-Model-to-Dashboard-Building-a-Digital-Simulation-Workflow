@@ -1,6 +1,10 @@
 import salabim as sim
 import numpy as np
 import pandas as pd
+from fastapi import FastAPI
+from typing import Optional, Dict
+
+app = FastAPI()
 
 # Simulationscode hier einfügen, z.B. deine `Contract`, `Batch` und `run_simulation` Klassen – vorher schon definiert
 class Contract(sim.Component):
@@ -130,6 +134,8 @@ def analyze_results(env):
         "duration_avg": float(mean_duration),
     }
 
+
+
 if __name__ == "__main__":
     # Beispielaufruf der Simulation
     parameters = {
@@ -146,5 +152,7 @@ if __name__ == "__main__":
             "Robusta": 7
         }
     }
+
+
     env = run_simulation(1, parameters)
     print(analyze_results(env))  # Ausgabe der Logs der Simulation
