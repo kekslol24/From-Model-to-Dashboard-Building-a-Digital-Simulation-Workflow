@@ -57,7 +57,7 @@ class Batch(sim.Component):
         
 
         # Bohnen bereitstellen
-        # Bohnen werden aus dem Lager genommen und zum Röster gebracht              #TODO Jedes hold beschreiben was gemacht wird
+        # Bohnen werden aus dem Lager genommen und zum Röster gebracht         
         self.request(self.env.worker)
         self.hold(sim.Triangular(1, 2, 1.5).sample())  # Beispiel für eine Triangularverteilung
         # Röster füllen
@@ -118,21 +118,40 @@ def run_simulation(run_number, parameters): # Parameter z.b als Dictionary über
 
 
 def analyze_results(env):
-    # Hier kannst du die Ergebnisse der Simulation analysieren
-    # Zum Beispiel die Logs durchgehen und Statistiken berechnen
     df_log = pd.DataFrame(env.log)
-    if "duration" in df_log.columns:
-        durations = df_log["duration"].dropna()
-        mean_duration = durations.mean()
-    else:
-        mean_duration = np.inf
-    # Beispielwerte sammeln
-    return {
+
+    # Base KPIs
+    durations = df_log["duration"].dropna() if "duration" in df_log.columns else pd.Series()
+    mean_duration = durations.mean() if not durations.empty else np.nan
+    max_duration = durations.max() if not durations.empty else np.nan
+    min_duration = durations.min() if not durations.empty else np.nan
+    total_batches = len(df_log)
+
+    # Bean type counts
+    bean_counts = df_log["BeanType"].value_counts().to_dict() if "BeanType" in df_log.columns else {}
+
+    # Throughput = number of batches per 100 time units
+    throughput = total_batches / (env.now() / 100) if env.now() else 0
+
+    # Create result dict
+    result = {
         "run": env.run_number,
         "worker_occupancy": env.worker.occupancy.mean(),
         "worker_queue_mean": env.worker.requesters().length.mean(),
         "duration_avg": float(mean_duration),
+        "duration_max": float(max_duration),
+        "duration_min": float(min_duration),
+        "total_batches": total_batches,
+        "system_throughput": throughput,
+        "roaster_occupancy": env.roaster.occupancy.mean(),
+        "packing_occupancy": env.packing_machine.occupancy.mean(),
     }
+
+    # Add bean type counts as separate KPIs
+    for bean, count in bean_counts.items():
+        result[f"bean_{bean}_count"] = count
+
+    return result
 
 
 
