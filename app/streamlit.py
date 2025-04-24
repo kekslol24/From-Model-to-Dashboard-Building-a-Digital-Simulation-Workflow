@@ -2,11 +2,13 @@ import streamlit as st
 import pandas as pd
 import requests
 import plotly.express as px
+import statistics
+
 
 # --- CONFIG ---
-API_URL = "http://localhost:8000/api/v1/simulate?roaster_capacity=6&packing_machine_capacity=6&worker_capacity=6&contract_generator_iat=50&run_duration=1000&coffee_amount=100&batch_capacity=100&bean_type=%5B%22Arabica%22%2C%20%22Robusta%22%5D&roasting_time=%7B%22Arabica%22%3A%205%2C%20%22Robusta%22%3A%207%7D&n_replications=10"
+API_URL = "http://127.0.0.1:8000/api/v1/simulate?roaster_capacity=2&packing_machine_capacity=1&worker_capacity=2&contract_generator_iat=40&run_duration=1000&coffee_amount=60&batch_capacity=20&bean_type=%5B%22Arabica%22%2C%20%22Robusta%22%5D&roasting_time=%7B%22Arabica%22%3A%204%2C%20%22Robusta%22%3A%208%7D&n_replications=5"
 
-# --- FETCH DATA ---
+# --- Fetch Data ---
 def fetch_simulation_data():
     response = requests.get(API_URL)
     if response.status_code == 200:
@@ -15,113 +17,125 @@ def fetch_simulation_data():
         st.error(f"Fehler beim Abrufen der Daten: {response.status_code}")
         return None
 
+# --- Streamlit Configuration ---
+st.title("🫘 Coffee bean production Simulation Dashboard 🫘")
+
 simulation_results = fetch_simulation_data()
 
 if simulation_results:
-    df_results = pd.DataFrame(simulation_results)
+    df = pd.DataFrame(simulation_results)
 
-    st.title("☕ Prozesssimulation Dashboard mit Plotly")
+    tab1, tab2, tab3 = st.tabs(["Raw Data (Kommt noch weg)","📈 Overview", "🔍 Detailed for each replication"])
 
-    # --- Define KPIs ---
-    kpi_columns = [
-        "worker_occupancy",
-        "worker_queue_mean",
-        "duration_avg",
-        "duration_max",
-        "duration_min",
-        "total_batches",
-        "system_throughput",
-        "roaster_occupancy",
-        "packing_occupancy"
-    ]
-    bean_columns = ["bean_Arabica_count", "bean_Robusta_count"]
-
-    # --- Show available columns for debug ---
-    with st.expander("🔍 Verfügbare Spalten im Ergebnis"):
-        st.write(df_results.columns.tolist())
-
-    # --- Create Tabs ---
-    tab1, tab2, tab3, tab4, tab5, tab6 = st.tabs([
-        "📈 KPI Trends",
-        "📊 Grouped Duration Bars",
-        "☕ Bean Type Count",
-        "📈 Throughput",
-        "📋 Raw Data",
-        "🧮 All-in-One Summary"
-    ])
-
-    # --- Tab 1: KPI Trends ---
+    # --- Tab 1: Overview ---
     with tab1:
-        st.header("📈 KPI-Trends über Replications")
-        for kpi in kpi_columns:
-            fig = px.line(
-                df_results,
-                x="replication_nr",
-                y=kpi,
-                markers=True,
-                title=f"{kpi.replace('_', ' ').title()} über Replications"
-            )
-            st.plotly_chart(fig, use_container_width=True)
+        st.subheader("📋 Rohdaten:")
+        st.dataframe(df, use_container_width=True)
 
-    # --- Tab 2: Grouped Duration Bars ---
+    # --- Tab 2: Overview ---
+
     with tab2:
-        st.header("⏱ Dauer-Vergleich (Min, Max, Avg)")
-        duration_df = df_results[["replication_nr", "duration_min", "duration_avg", "duration_max"]]
-        melted = duration_df.melt(id_vars="replication_nr", var_name="Dauer_Typ", value_name="Wert")
+        st.subheader("🧮 Mittelwerte über alle Replikationen")
+
+        # Step 1: Work on a copy so we don't lose the full DataFrame
+        df_means = df.copy()
+
+        # Select all numeric columns and exclude 'replication_nr' and 'run'
+        numeric_cols = df_means.select_dtypes(include="number").columns
+        cols_to_include = numeric_cols.drop(["replication_nr", "run"], errors="ignore")
+
+        mean_df = df_means[cols_to_include].mean().round(2).reset_index()
+        mean_df.columns = ["Metrik", "Mittelwert"]
+        st.dataframe(mean_df, use_container_width=True)
+
+        # Step 2: Resource Occupancy Summary
+        st.subheader("📊 Durchschnittliche Auslastung der Ressourcen")
+
+        avg_worker = df["worker_occupancy"].apply(lambda x: sum(x)/len(x) if isinstance(x, list) and x else None).mean()
+        avg_packing = df["packing_occupancy"].mean()
+        avg_roaster = df["roaster_occupancy"].mean()
+
+        resource_df = pd.DataFrame({
+            "Ressource": ["Worker", "Packing Machine", "Roaster"],
+            "Durchschnittliche Auslastung": [avg_worker, avg_packing, avg_roaster]
+        })
 
         fig = px.bar(
-            melted,
-            x="replication_nr",
-            y="Wert",
-            color="Dauer_Typ",
-            barmode="group",
-            title="Dauer pro Replication (Min, Avg, Max)"
+            resource_df,
+            x="Ressource",
+            y="Durchschnittliche Auslastung",
+            
         )
+        fig.update_yaxes(range=[0, 1], title_text="Auslastung")
         st.plotly_chart(fig, use_container_width=True)
+                
+            
 
-    # --- Tab 3: Bean Type Counts ---
+    # --- Tab 3: Detailed Rep View ---
     with tab3:
-        st.header("☕ Anzahl Batches pro Bohnen-Typ")
+        st.subheader("🔍 Wähle eine Replikation zur Analyse")
+        selected_index = st.selectbox("Replikation wählen:", df.index, format_func=lambda i: f"Replikation {i+1}")
+        selected_row = df.loc[selected_index]
 
-        melted = df_results.melt(
-            id_vars="replication_nr",
-            value_vars=bean_columns,
-            var_name="BeanType",
-            value_name="Anzahl"
-        )
-        fig = px.bar(
-            melted,
-            x="replication_nr",
-            y="Anzahl",
-            color="BeanType",
-            barmode="group",
-            title="Anzahl Arabica vs Robusta pro Replication"
-        )
-        st.plotly_chart(fig, use_container_width=True)
+        st.markdown(f"### 📄 Kennzahlen für Replikation {selected_index + 1}")
+        st.json(selected_row.drop("worker_occupancy").to_dict(), expanded=False)
 
-    # --- Tab 4: Throughput ---
-    with tab4:
-        st.header("📈 Systemdurchsatz")
-        fig = px.line(
-            df_results,
-            x="replication_nr",
-            y="system_throughput",
-            markers=True,
-            title="Durchsatz über Replications"
-        )
-        st.plotly_chart(fig, use_container_width=True)
-
-    # --- Tab 5: Raw Table ---
-    with tab5:
-        st.header("📋 Vollständige KPI-Tabelle")
-        st.dataframe(df_results.style.format(precision=2), use_container_width=True)
-
-    # --- Tab 6: All-in-One Summary ---
-    with tab6:
-        st.header("🧮 KPI-Mittelwerte (Zusammenfassung)")
-        summary_df = df_results[kpi_columns + bean_columns].mean().reset_index()
-        summary_df.columns = ["KPI", "Mittelwert"]
-        st.dataframe(summary_df.style.format(precision=2))
+        # Occupancy Chart
+        occupancy_data = selected_row["worker_occupancy"]
+        if isinstance(occupancy_data, dict) and "t" in occupancy_data and "Occupancy of Worker.x" in occupancy_data:
+            df_occ = pd.DataFrame({
+                "Time": list(occupancy_data["t"].values()),
+                "Occupancy": list(occupancy_data["Occupancy of Worker.x"].values())
+            })
+            fig = px.line(df_occ, x="Time", y="Occupancy",
+                          title="👷 Arbeiterauslastung über Zeit",
+                          labels={"Time": "Zeit", "Occupancy": "Anteil Belegt"},
+                          markers=True)
+            fig.update_layout(yaxis_range=[0, 1])
+            st.plotly_chart(fig, use_container_width=True)
+        else:
+            st.warning("⚠️ Keine gültigen Occupancy-Daten verfügbar.")
 
 else:
-    st.warning("Keine Simulationsergebnisse verfügbar. Stelle sicher, dass FastAPI läuft und erreichbar ist.")
+    st.warning("🚫 Keine Simulationsergebnisse verfügbar.")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    # st.subheader("📋 Raw Data:")
+    # st.dataframe(df, use_container_width=True)
+
+#     selected_rep = st.selectbox("🔢 Wähle eine Replikation:", df.index)
+
+#     occupancy_data = df.loc[selected_rep, "worker_occupancy"]
+
+#     if isinstance(occupancy_data, dict) and "t" in occupancy_data and "Occupancy of Worker.x" in occupancy_data:
+#         # Convert to DataFrame
+#         df_occ = pd.DataFrame({
+#             "Time": list(occupancy_data["t"].values()),
+#             "Occupancy": list(occupancy_data["Occupancy of Worker.x"].values())
+#         })
+
+#         # Plot
+#         fig = px.line(df_occ, x="Time", y="Occupancy",
+#                       title=f"👷 Arbeiterauslastung über Zeit (Replication {selected_rep + 1})",
+#                       labels={"Time": "Zeit", "Occupancy": "Anteil Belegt"},
+#                       markers=True)
+#         fig.update_layout(yaxis_range=[0, 1])  # Optional: Limit y-axis to 0–1 for occupancy
+#         st.plotly_chart(fig, use_container_width=True)
+
+#     else:
+#         st.warning("⚠️ Ungültige Occupancy-Datenstruktur.")
+# else:
+#     st.warning("🚫 Keine Simulationsergebnisse verfügbar.")

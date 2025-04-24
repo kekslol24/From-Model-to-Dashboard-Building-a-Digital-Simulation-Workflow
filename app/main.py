@@ -13,15 +13,15 @@ def read_root():
 
 @app.get("/api/v1/simulate")
 async def run_simulation_api(
-    roaster_capacity: Optional[int] = Query(6, description="Roaster capacity"),
-    packing_machine_capacity: Optional[int] = Query(6, description="Packing machine capacity"),
-    worker_capacity: Optional[int] = Query(6, description="Worker capacity"),
-    contract_generator_iat: Optional[float] = Query(50.0, description="Inter-arrival time for contracts"),
+    roaster_capacity: Optional[int] = Query(1, description="Roaster capacity"),
+    packing_machine_capacity: Optional[int] = Query(1, description="Packing machine capacity"),
+    worker_capacity: Optional[int] = Query(2, description="Worker capacity"),
+    contract_generator_iat: Optional[float] = Query(100.0, description="Inter-arrival time for contracts"),
     run_duration: Optional[int] = Query(1000, description="Simulation run duration"),
-    coffee_amount: Optional[int] = Query(100, description="Total coffee amount to process"),
-    batch_capacity: Optional[int] = Query(100, description="Batch capacity"),
+    coffee_amount: Optional[int] = Query(60, description="Total coffee amount to process"),
+    batch_capacity: Optional[int] = Query(20, description="Batch capacity"),
     bean_type: Optional[str] = Query('["Arabica", "Robusta"]', description="Comma-separated list of bean types (as a string)"),
-    roasting_time: Optional[str] = Query('{"Arabica": 5, "Robusta": 7}', description="Roasting time for each bean type (as a string)"),
+    roasting_time: Optional[str] = Query('{"Arabica": 3, "Robusta": 5}', description="Roasting time for each bean type (as a string)"),
     n_replications: Optional[int] = Query(1, description="Number of replications for the simulation run")
 ):
     """

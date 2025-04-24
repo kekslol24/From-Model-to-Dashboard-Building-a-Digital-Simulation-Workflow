@@ -56,44 +56,39 @@ class Batch(sim.Component):
         log["BeanType"] = self.bean_type
         
 
-        # Bohnen bereitstellen
-        # Bohnen werden aus dem Lager genommen und zum Röster gebracht         
+        # Bohnen bereitstellen         
         self.request(self.env.worker)
-        self.hold(sim.Triangular(1, 2, 1.5).sample())  # Beispiel für eine Triangularverteilung
+        self.hold(sim.Triangular(1, 2, 1.5).sample())  # Bohnen werden aus dem Lager genommen und zum Röster gebracht
         # Röster füllen
-        # Bohnen werden in den Röster gefüllt
         self.request(self.env.roaster)
-        self.hold(1)
-        # Rösten
-        # Bohnen werden geröstet
+        self.hold(2) # Bohnen werden in den Röster gefüllt
         self.release(self.env.worker)
+        # Rösten
+        self.hold(self.roasting_time) # Bohnen werden geröstet
         # Röster abkühlen
-        # Röster muss abkühlen, bevor er geleert werden kann
-        self.hold(self.roasting_time)
+        self.hold(2)
         # Röster leeren
-        # Röster wird geleert und die Bohnen werden zur Abfüllanlage gebracht
         self.request(self.env.worker)
-        self.hold(1)
-        self.release(self.env.roaster)
+        self.hold(sim.Triangular(1, 2, 1.5).sample())
+        self.release(self.env.roaster) # Röster wird geleert und die Bohnen werden zur Abfüllanlage gebracht (Automatisch)
         self.hold(1)
         # Abfüllanlage starten
         # Bohnen werden in die Abfüllanlage gefüllt & die Maschine wird gestartet
         self.request(self.env.packing_machine)
         self.release(self.env.worker)
         # Abfüllprozess abwarten
-        # Bohnen werden abgefüllt und die Maschine wird gestoppt
-        self.hold(1)
+        self.hold(7) #Abfüllprozess
         self.request(self.env.worker)
-        self.hold(1)
+        self.hold(1) # Maschine wird gestoppt
         self.release(self.env.packing_machine)
         # Bohnen einlagern
-        # Bohnen werden in das Lager gebracht
-        self.hold(1)
+        self.hold(sim.Triangular(1, 2, 1.5).sample())  # Bohnen werden in das Lager gebracht
         self.release(self.env.worker)
         
         #Endzeit & Duration loggen 
         log["end"] = self.env.now()
         log["duration"] = log["end"] - log["start"]
+        
         
         
 
@@ -108,7 +103,7 @@ def run_simulation(run_number, parameters): # Parameter z.b als Dictionary über
     # Ressourcen hinzufügen
     env.roaster = sim.Resource(name="Roaster", capacity=parameters["RoasterCapacity"] )              # wie viele Röster gleichzeitig arbeiten können
     env.packing_machine = sim.Resource(name="PackingMachine", capacity=parameters["PackingMachineCapacity"]) # wie viele Abfüllmaschinen gleichzeitig arbeiten können
-    env.worker = sim.Resource(name="Worker", capacity=parameters["WorkerCapacity"]) # wie viele Arbeiter gleichzeitig arbeiten können
+    env.worker = sim.Resource(name="Worker", capacity=parameters["WorkerCapacity"], monitor=True) # wie viele Arbeiter gleichzeitig arbeiten können
     # Contract-Generator hinzufügen
     env.contract_generator = sim.ComponentGenerator(Contract, iat=parameters["ContractGeneratorIAT"]) # Allenfalls noch anpassen
 
@@ -116,12 +111,11 @@ def run_simulation(run_number, parameters): # Parameter z.b als Dictionary über
     env.run(till=parameters["RunDuration"])
     return env
 
-
 def analyze_results(env):
     df_log = pd.DataFrame(env.log)
 
-    # Base KPIs
-    durations = df_log["duration"].dropna() if "duration" in df_log.columns else pd.Series()
+    # Duration stats
+    durations = df_log["duration"].dropna() if "duration" in df_log.columns else pd.Series(dtype=float)
     mean_duration = durations.mean() if not durations.empty else np.nan
     max_duration = durations.max() if not durations.empty else np.nan
     min_duration = durations.min() if not durations.empty else np.nan
@@ -130,24 +124,31 @@ def analyze_results(env):
     # Bean type counts
     bean_counts = df_log["BeanType"].value_counts().to_dict() if "BeanType" in df_log.columns else {}
 
-    # Throughput = number of batches per 100 time units
+    # Throughput
     throughput = total_batches / (env.now() / 100) if env.now() else 0
 
-    # Create result dict
+    # Worker occupancy values (for violin plot)
+    df_occ = env.worker.occupancy.as_dataframe()
+    worker_occupancy = df_occ["Occupancy of Worker.x"].tolist()
+
+    # Final result dict
     result = {
         "run": env.run_number,
-        "worker_occupancy": env.worker.occupancy.mean(),
+        "worker_occupancy": worker_occupancy,
         "worker_queue_mean": env.worker.requesters().length.mean(),
         "duration_avg": float(mean_duration),
         "duration_max": float(max_duration),
         "duration_min": float(min_duration),
+        "total_orders": total_batches / 2,
+        "batch_size": env.parameters["BatchCapacity"],
+
         "total_batches": total_batches,
-        "system_throughput": throughput,
+        "system_throughput": throughput, # Throughput of batches per 100 time units
         "roaster_occupancy": env.roaster.occupancy.mean(),
         "packing_occupancy": env.packing_machine.occupancy.mean(),
     }
 
-    # Add bean type counts as separate KPIs
+    # Add bean type counts
     for bean, count in bean_counts.items():
         result[f"bean_{bean}_count"] = count
 
@@ -158,16 +159,16 @@ def analyze_results(env):
 if __name__ == "__main__":
     # Beispielaufruf der Simulation
     parameters = {
-        "RoasterCapacity": 6,
-        "PackingMachineCapacity": 6,
-        "WorkerCapacity": 6,
-        "ContractGeneratorIAT": 50,
+        "RoasterCapacity": 2,
+        "PackingMachineCapacity": 2,
+        "WorkerCapacity": 4,
+        "ContractGeneratorIAT": 200,
         "RunDuration": 1000,
-        "CoffeeAmount": 100,
-        "BatchCapacity": 100,
+        "CoffeeAmount": 60,
+        "BatchCapacity": 30,
         "BeanType": ["Arabica", "Robusta"],
         "RoastingTime": {
-            "Arabica": 5,
+            "Arabica": 4,
             "Robusta": 7
         }
     }
