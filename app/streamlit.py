@@ -3,8 +3,7 @@ import pandas as pd
 import requests
 
 # FastAPI endpoint URL (replace with the actual URL of your FastAPI server)
-API_URL = "http://127.0.0.1:8000/api/v1/simulate?roaster_capacity=6&packing_machine_capacity=6&worker_capacity=6&contract_generator_iat=50&run_duration=1000&coffee_amount=100&batch_capacity=100&bean_type=%5B%22Arabica%22%2C%20%22Robusta%22%5D&roasting_time=%7B%22Arabica%22%3A%205%2C%20%22Robusta%22%3A%207%7D&n_replications=6"  # Assuming your FastAPI is running locally on port 8000
-
+API_URL = "http://127.0.0.1:8000/api/v1/simulate?roaster_capacity=6&packing_machine_capacity=6&worker_capacity=6&contract_generator_iat=50&run_duration=1000&coffee_amount=100&batch_capacity=100&bean_type=%5B%22Arabica%22%2C%20%22Robusta%22%5D&roasting_time=%7B%22Arabica%22%3A%205%2C%20%22Robusta%22%3A%207%7D&n_replications=5"
 # Function to fetch simulation data from the FastAPI endpoint
 def fetch_simulation_data():
     # Make a GET request to the FastAPI endpoint
