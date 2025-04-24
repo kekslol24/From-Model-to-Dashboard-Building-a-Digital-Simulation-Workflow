@@ -1,11 +1,9 @@
-Pillow
-pywavefront
-pyglet==1.4.0
-opencv-python
 numpy
 salabim
 greenlet
 pandas
-matplotlib.pyplot
-
+matplotlib
+uvicorn
+fastapi
+streamlit
 #for 3D Animations: pyopengl at https://github.com/cgohlke/pyopengl-build/releases/tag/v3.1.8
