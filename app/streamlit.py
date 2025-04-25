@@ -68,6 +68,28 @@ if simulation_results:
         )
         fig.update_yaxes(range=[0, 1], title_text="Auslastung")
         st.plotly_chart(fig, use_container_width=True)
+
+        #Coffe 
+        st.subheader("☕Total Arabica/Robusta")
+
+        #Pie Chart of Average Coffee Order Distribution
+        arabica_mean = df["bean_Arabica_count"].sum()
+        robusta_mean = df["bean_Robusta_count"].sum()
+        avg_total_batches = df["total_batches"].sum()
+
+        # Pie Chart of Average Coffee Order Distribution
+        coffee_df = pd.DataFrame({
+            "Bohnensorte": ["Arabica", "Robusta"],
+            "Anzahl": [arabica_mean, robusta_mean]
+        })
+        st.markdown(f"Total batches:`{avg_total_batches}`")
+        fig = px.pie(
+            coffee_df,
+            names="Bohnensorte",
+            values="Anzahl",
+            hole=0.4  # Optional: donut style
+        )
+        st.plotly_chart(fig, use_container_width=True)
                 
             
 
