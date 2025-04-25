@@ -6,11 +6,13 @@ import statistics
 
 
 # --- CONFIG ---
-API_URL = "http://127.0.0.1:8000/api/v1/simulate?roaster_capacity=2&packing_machine_capacity=1&worker_capacity=2&contract_generator_iat=40&run_duration=1000&coffee_amount=60&batch_capacity=20&bean_type=%5B%22Arabica%22%2C%20%22Robusta%22%5D&roasting_time=%7B%22Arabica%22%3A%204%2C%20%22Robusta%22%3A%208%7D&n_replications=5"
+API_URL_ROOT = "http://127.0.0.1:8000/api/v1/simulate"
+# API_URL = "http://127.0.0.1:8000/api/v1/simulate?roaster_capacity=2&packing_machine_capacity=1&worker_capacity=2&contract_generator_iat=40&run_duration=1000&coffee_amount=60&batch_capacity=20&bean_type=%5B%22Arabica%22%2C%20%22Robusta%22%5D&roasting_time=%7B%22Arabica%22%3A%204%2C%20%22Robusta%22%3A%208%7D&n_replications=5"
 
 # --- Fetch Data ---
-def fetch_simulation_data():
-    response = requests.get(API_URL)
+def fetch_simulation_data(params):
+    url = API_URL_ROOT + "?" + "&".join([f"{key}={value}" for key, value in params.items()])
+    response = requests.get(url)
     if response.status_code == 200:
         return response.json()
     else:
@@ -20,7 +22,12 @@ def fetch_simulation_data():
 # --- Streamlit Configuration ---
 st.title("🫘 Coffee bean production Simulation Dashboard 🫘")
 
-simulation_results = fetch_simulation_data()
+params = {
+    "worker_capacity": st.slider("worker_capacity", 1, 10, 2),
+    "n_replications": st.slider("n_replications", 1, 10, 5),
+}
+
+simulation_results = fetch_simulation_data(params)
 
 if simulation_results:
     df = pd.DataFrame(simulation_results)
