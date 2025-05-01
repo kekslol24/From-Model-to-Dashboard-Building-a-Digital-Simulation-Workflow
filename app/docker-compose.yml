@@ -1,9 +1,10 @@
 services:
   api:
+    container_name: api
     build: .
     ports:
       - "${API_PORT}:${API_PORT}"
     env_file:
       - .env
     command: >
-      sh -c "uvicorn main:app --host $API_HOST --port $API_PORT --reload"
+      sh -c "uvicorn main:app --host ${API_HOST} --port ${API_PORT} --reload"

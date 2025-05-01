@@ -69,7 +69,13 @@ async def run_simulation_api(
         for i in range(n_replications)
     ]
 
+
 load_dotenv()
+
+host = os.getenv("API_HOST", "0.0.0.0")
+port = int(os.getenv("API_PORT", 8000))
+
+print(port)
 
 if __name__ == "__main__":
     import uvicorn
