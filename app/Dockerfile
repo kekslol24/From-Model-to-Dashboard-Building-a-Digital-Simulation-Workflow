@@ -9,13 +9,8 @@ COPY . .
 # Install dependencies
 RUN pip install --no-cache-dir -r requirements.txt
 
-# Make entrypoint.sh executable
-RUN chmod +x entrypoint.sh
-
-# Port for Streamlit
-EXPOSE 8501
 
 # Port for fastAPI
 EXPOSE 8000
 
-CMD ["./entrypoint.sh"]
+CMD ["sh", "-c", "uvicorn main:app --server.port=$PORT --server.address=0.0.0.0"]
