@@ -2,7 +2,8 @@ from fastapi import FastAPI, Query
 from typing import Optional
 import json  # To help parse string-based JSON into actual objects
 from simulation import run_simulation, analyze_results  # Import functions from simulation.py
-
+from dotenv import load_dotenv
+import os
 app = FastAPI()
 
 
@@ -68,8 +69,10 @@ async def run_simulation_api(
         for i in range(n_replications)
     ]
 
+load_dotenv()
 
 if __name__ == "__main__":
     import uvicorn
-
-    uvicorn.run(app, host="0.0.0.0", port=8000)
+    host = os.getenv("API_HOST", "0.0.0.0")
+    port = int(os.getenv("API_PORT", 8000))
+    uvicorn.run(app, host=host, port=port)

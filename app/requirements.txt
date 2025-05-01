@@ -6,4 +6,5 @@ matplotlib
 uvicorn
 fastapi
 streamlit
+dotenv
 #for 3D Animations: pyopengl at https://github.com/cgohlke/pyopengl-build/releases/tag/v3.1.8

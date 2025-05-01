@@ -1,11 +1,9 @@
-version: "3.8"
-
 services:
-  streamlit-app:
+  api:
     build: .
     ports:
-      - "${PORT:-8000}:8000"
+      - "${API_PORT}:${API_PORT}"
     env_file:
       - .env
-    environment:
-      - PORT=${PORT:-8000}
+    command: >
+      sh -c "uvicorn main:app --host $API_HOST --port $API_PORT --reload"
