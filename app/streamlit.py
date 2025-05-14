@@ -62,7 +62,7 @@ with tab1:
     # --- Simulation settings ---
     st.markdown("#### Simulation Settings")
     contract_generator_iat = st.slider("Contract Generator IAT", 1, 200, 50)
-    n_replications = st.slider("Number of Replications", 1, 10, 5)
+    n_replications = st.slider("Number of Replications", 10, 1000, 100)
     run_duration = st.slider("Run Duration", 100, 5000, 1000, step=100)
 
     # --- Batch settings ---
@@ -122,41 +122,38 @@ if simulation_results:
         st.dataframe(mean_df, use_container_width=True)
 
         #------------------
-        #Resource Occupancy Summary
-        st.subheader("📊 Average resource utilization")
+        st.subheader("Boxplot: Resource occupancy")
         #values
-        avg_worker = df["worker_occupancy"].apply(lambda x: sum(x)/len(x) if isinstance(x, list) and x else None).mean()
-        avg_packing = df["packing_occupancy_mean"].mean()
-        avg_roaster = df["roaster_occupancy_mean"].mean()
-        resource_df = pd.DataFrame({
-            "Ressource": ["Worker", "Packing Machine", "Roaster"],
-            "Durchschnittliche Auslastung": [avg_worker, avg_packing, avg_roaster]
-        })
-        fig = px.bar(
-            resource_df,
-            x="Ressource",
-            y="Durchschnittliche Auslastung",   
-        )
-        fig.update_yaxes(range=[0, 1], title_text="Auslastung")
-        st.plotly_chart(fig, use_container_width=True)
-
-        #------------------
-        st.subheader("Boxplot: Resource utilization ")
-        #values
-        worker = sum(df["worker_occupancy"].dropna(), [])
-        packing = sum(df["packing_occupancy"].dropna(), [])
-        roaster = sum(df["roaster_occupancy"].dropna(), [])
+        worker = df["worker_occupancy_mean"]
+        packing = df["packing_occupancy_mean"]
+        roaster = df["roaster_occupancy_mean"]
         # Long DF -> plotly needs this
         data = (
             [("Worker", v) for v in worker] +
             [("Packing Machine", v) for v in packing] +
             [("Roaster", v) for v in roaster]
         )
-
         df_box = pd.DataFrame(data, columns=["Resource", "Occupancy"])
         # Plot
-        fig = px.violin(df_box, x="Resource", y="Occupancy", points="all", box=True)
+        fig = px.box(df_box, x="Resource", y="Occupancy", points="all", title="Resource Utilization per Replication")
+        fig.update_layout(yaxis_range=[0, 1])
         st.plotly_chart(fig, use_container_width=True)
+
+        
+        st.subheader("📦 Production Summary")
+
+        total_contracts = df["total_contracts_generated"].sum()
+        total_batches = df["total_batches"].sum()
+        total_finished_contracts = df["total_contracts_finished"].sum()
+
+        summary_df = pd.DataFrame({
+            "Metric": ["Contracts Created", "Batches Processed", "Contracts Finished"],
+            "Total": [total_contracts, total_batches, total_finished_contracts]
+        })
+
+        st.table(summary_df)
+
+
 
         #------------------
         #Coffe 
@@ -181,30 +178,52 @@ if simulation_results:
                 
         #------------------
         st.subheader("Boxplot of batch durations")
-        # Combine all durations from all replications
+        # Collect all durations from all replications into one list
         all_durations = []
-
-        for i, row in df.iterrows():
-            if isinstance(row["batch_durations"], list):
-                for d in row["batch_durations"]:
-                    all_durations.append({"Replication": f"Rep {i+1}", "Duration": d})
-
-        df_durations = pd.DataFrame(all_durations)
-
-        # Create boxplot
+        for row in df["batch_durations"]:
+            if isinstance(row, list):
+                all_durations.extend(row)
+        # Create DataFrame
+        df_durations = pd.DataFrame({"Duration": all_durations})
+        # Boxplot
         fig = px.box(
             df_durations,
-            x="Replication",
             y="Duration",
             points="all",
-            title="Distribution of batch durations per replication"
+            title="Distribution of All Batch Durations (All Replications)"
         )
         st.plotly_chart(fig, use_container_width=True)
 
-        
+        #------------------  
+        st.subheader("📊 Average Waiting Line Length per Resource (All Replications)")
+        # Compute averages across all replications
+        avg_worker_queue = df["worker_queue_waiting_length_mean"].mean()
+        avg_roaster_queue = df["roaster_queue_waiting_length_mean"].mean()
+        avg_packing_queue = df["packing_queue_waiting_length_mean"].mean()
+        # Create DataFrame for plotting
+        queue_summary_df = pd.DataFrame({
+            "Resource": ["Worker", "Roaster", "Packing Machine"],
+            "Average Queue Length": [avg_worker_queue, avg_roaster_queue, avg_packing_queue]
+        })
+        # Plot
+        fig = px.bar(
+            queue_summary_df,
+            x="Resource",
+            y="Average Queue Length",
+            title="Average Waiting Line Length per Resource (Aggregated Over All Replications)"
+        )
+        st.plotly_chart(fig, use_container_width=True)
 
+        st.markdown("""
+        **ℹ️ What does this mean?**  
+        This chart shows the **average number of batches waiting** in line for each resource (worker, roaster, packing machine)  
+        **across all replications** of the simulation.
 
+        - A **higher value** means the resource was a possible **bottleneck**  resulting in the waiting batches.
+        - A value near **0** means the resource was almost always available.
 
+        These queue lengths are time-weighted, meaning they're averaged over the entire simulation time.
+        """)
 
             
 
