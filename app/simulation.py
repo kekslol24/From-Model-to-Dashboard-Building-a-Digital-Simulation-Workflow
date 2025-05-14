@@ -102,7 +102,7 @@ def run_simulation(run_number, parameters): # Parameter z.b als Dictionary über
 
     # Ressourcen hinzufügen
     env.roaster = sim.Resource(name="Roaster", capacity=parameters["RoasterCapacity"] )              # wie viele Röster gleichzeitig arbeiten können
-    env.packing_machine = sim.Resource(name="PackingMachine", capacity=parameters["PackingMachineCapacity"]) # wie viele Abfüllmaschinen gleichzeitig arbeiten können
+    env.packing_machine = sim.Resource(name="PackingMachine", capacity=parameters["PackingMachineCapacity"], monitor=True) # wie viele Abfüllmaschinen gleichzeitig arbeiten können
     env.worker = sim.Resource(name="Worker", capacity=parameters["WorkerCapacity"], monitor=True) # wie viele Arbeiter gleichzeitig arbeiten können
     # Contract-Generator hinzufügen
     env.contract_generator = sim.ComponentGenerator(Contract, iat=parameters["ContractGeneratorIAT"]) # Allenfalls noch anpassen
@@ -113,6 +113,10 @@ def run_simulation(run_number, parameters): # Parameter z.b als Dictionary über
 
 def analyze_results(env):
     df_log = pd.DataFrame(env.log)
+
+    # Batch durations
+    # Inside analyze_results(env)
+    batch_durations = df_log["duration"].dropna().tolist()
 
     # Duration stats
     durations = df_log["duration"].dropna() if "duration" in df_log.columns else pd.Series(dtype=float)
@@ -127,9 +131,17 @@ def analyze_results(env):
     # Throughput
     throughput = total_batches / (env.now() / 100) if env.now() else 0
 
-    # Worker occupancy values (for violin plot)
-    df_occ = env.worker.occupancy.as_dataframe()
-    worker_occupancy = df_occ["Occupancy of Worker.x"].tolist()
+    # Worker occupancy values (for plots)
+    df_occ_worker = env.worker.occupancy.as_dataframe()
+    worker_occupancy = df_occ_worker["Occupancy of Worker.x"].tolist()
+
+    # New: Packing Machine
+    df_occ_packing = env.packing_machine.occupancy.as_dataframe()
+    packing_occupancy = df_occ_packing["Occupancy of PackingMachine.x"].tolist()
+
+    # New: Roaster
+    df_occ_roaster = env.roaster.occupancy.as_dataframe()
+    roaster_occupancy = df_occ_roaster["Occupancy of Roaster.x"].tolist()
 
     # Final result dict
     result = {
@@ -139,13 +151,17 @@ def analyze_results(env):
         "duration_avg": float(mean_duration),
         "duration_max": float(max_duration),
         "duration_min": float(min_duration),
+        "batch_durations": batch_durations,
         "total_orders": total_batches / 2,
         "batch_size": env.parameters["BatchCapacity"],
 
         "total_batches": total_batches,
         "system_throughput": throughput, # Throughput of batches per 100 time units
-        "roaster_occupancy": env.roaster.occupancy.mean(),
-        "packing_occupancy": env.packing_machine.occupancy.mean(),
+        "packing_occupancy": packing_occupancy,
+        "roaster_occupancy": roaster_occupancy,
+        "roaster_occupancy_mean": env.roaster.occupancy.mean(),
+        "packing_occupancy_mean": env.packing_machine.occupancy.mean(),
+
     }
 
     # Add bean type counts
