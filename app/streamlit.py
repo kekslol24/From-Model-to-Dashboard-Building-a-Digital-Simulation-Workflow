@@ -39,7 +39,7 @@ The simulation models the workflow of coffee contracts being fulfilled through b
 ### 🛠 How to use:
 1. Go to the **"Params"** tab to configure the simulation.
 2. Simulation should run.
-3. Explore the results in the **Overview** and **Replication** tabs.
+3. Explore the results in the **Charts** or take a look at the raw data in the **Data** tab.
 
 > This simulation is powered by a FastAPI backend and Salabim for discrete-event modeling made by Florian Vollmer and Ruben Schmid
 """)
@@ -47,35 +47,38 @@ The simulation models the workflow of coffee contracts being fulfilled through b
 
 
 
-tab1, tab2, tab3, tab4 = st.tabs(["Params", "📈 Overview", "📊 Charts", "🔍 Detailed for each replication"])
+tab1, tab2, tab3 = st.tabs(["⚙️ Parameters","📈 Charts", "📊 Data"])
 
+#----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# --- Tab 1: Config -----------------------------------------------------------------------------------------------------------------
+#----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 with tab1:
     st.markdown("## Simulation Configuration")
 
-    # --- Core capacity sliders ---
+    # --- Core capacity sliders 
     st.markdown("#### Capacity Settings")
     worker_capacity = st.slider("Worker Capacity", 1, 10, 2)
     roaster_capacity = st.slider("Roaster Capacity", 1, 5, 2)
     packing_machine_capacity = st.slider("Packing Machine Capacity", 1, 5, 2)
 
-    # --- Simulation settings ---
+    # --- Simulation settings 
     st.markdown("#### Simulation Settings")
     contract_generator_iat = st.slider("Contract Generator IAT", 1, 200, 50)
     n_replications = st.slider("Number of Replications", 10, 1000, 100)
     run_duration = st.slider("Run Duration", 100, 5000, 1000, step=100)
 
-    # --- Batch settings ---
+    # --- Batch settings 
     st.markdown("#### Amount Settings")
-    coffee_amount = st.slider("Coffee Amount per Contract", 10, 200, 60, step=10)
-    batch_capacity = st.slider("Batch Capacity", 5, 100, 20, step=5)
+    coffee_amount = st.slider("Coffee amount per contract (units)", 10, 200, 60, step=10)
+    batch_capacity = st.slider("Batch capacity (units processed per time step)", 5, 100, 20, step=5)
 
-    # --- Roasting time sliders ---
+    # --- Roasting time sliders 
     st.markdown("#### Roasting Times")
     arabica_time = st.slider("Arabica Roasting Time", 1, 20, 4)
     robusta_time = st.slider("Robusta Roasting Time", 1, 20, 7)
 
-    # --- Final API parameter dictionary ---
+    # --- Final API parameter dictionary 
     params = {
         "worker_capacity": worker_capacity,
         "roaster_capacity": roaster_capacity,
@@ -99,15 +102,10 @@ simulation_results = fetch_simulation_data(params)
 
 if simulation_results:
     df = pd.DataFrame(simulation_results)
-
-    # --- Tab 2: Overview ---
+#----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# --- Tab 2: Charts -----------------------------------------------------------------------------------------------------------------
+#----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
     with tab2:
-        st.subheader("📋 Rawdata:")
-        st.dataframe(df, use_container_width=True)
-
-    # --- Tab 3: Overview ---
-
-    with tab3:
         st.subheader("🧮 Mean over all replications")
 
 
@@ -121,7 +119,7 @@ if simulation_results:
         mean_df.columns = ["Metrik", "Mittelwert"]
         st.dataframe(mean_df, use_container_width=True)
 
-        #------------------
+        #-----------------------------------------------------------------------------------------------------------------
         st.subheader("Boxplot: Resource occupancy")
         #values
         worker = df["worker_occupancy_mean"]
@@ -138,45 +136,45 @@ if simulation_results:
         fig = px.box(df_box, x="Resource", y="Occupancy", points="all", title="Resource Utilization per Replication")
         fig.update_layout(yaxis_range=[0, 1])
         st.plotly_chart(fig, use_container_width=True)
+       
+        st.markdown("""
+        ℹ️ **Info:** This boxplot shows the distribution of average occupancy for each resource type (Worker, Packing Machine, Roaster) across all replications.""")
 
-        
-        st.subheader("📦 Production Summary")
-
+        #-----------------------------------------------------------------------------------------------------------------
+        st.subheader("Production Summary")
         total_contracts = df["total_contracts_generated"].sum()
         total_batches = df["total_batches"].sum()
         total_finished_contracts = df["total_contracts_finished"].sum()
-
         summary_df = pd.DataFrame({
             "Metric": ["Contracts Created", "Batches Processed", "Contracts Finished"],
             "Total": [total_contracts, total_batches, total_finished_contracts]
         })
-
         st.table(summary_df)
 
-
-
-        #------------------
+        #-----------------------------------------------------------------------------------------------------------------
         #Coffe 
-        st.subheader("☕Total Arabica/Robusta")
+        st.subheader("Total Arabica/Robusta")
         #Pie Chart data
         arabica_mean = df["bean_Arabica_count"].sum()
         robusta_mean = df["bean_Robusta_count"].sum()
         avg_total_batches = df["total_batches"].sum()
         # Pie Chart 
         coffee_df = pd.DataFrame({
-            "Bohnensorte": ["Arabica", "Robusta"],
-            "Anzahl": [arabica_mean, robusta_mean]
+            "Beantype": ["Arabica", "Robusta"],
+            "Count": [arabica_mean, robusta_mean]
         })
         st.markdown(f"Total batches over all runs:`{avg_total_batches}`")
         fig = px.pie(
             coffee_df,
-            names="Bohnensorte",
-            values="Anzahl",
+            names="Beantype",
+            values="Count",
             hole=0.4  # Optional: donut style
         )
         st.plotly_chart(fig, use_container_width=True)
-                
-        #------------------
+        st.markdown("""
+        ℹ️ **Info:** This pie chart shows the distribution of Arabica and Robusta beans processed across all batches.""")
+
+        #-----------------------------------------------------------------------------------------------------------------
         st.subheader("Boxplot of batch durations")
         # Collect all durations from all replications into one list
         all_durations = []
@@ -193,9 +191,11 @@ if simulation_results:
             title="Distribution of All Batch Durations (All Replications)"
         )
         st.plotly_chart(fig, use_container_width=True)
+        st.markdown("""
+        ℹ️ **Info:** This boxplot shows the time taken for each batch to be processed across all replications.""")
 
-        #------------------  
-        st.subheader("📊 Average Waiting Line Length per Resource (All Replications)")
+        #-----------------------------------------------------------------------------------------------------------------  
+        st.subheader("Average Waiting Line Length per Resource (All Replications)")
         # Compute averages across all replications
         avg_worker_queue = df["worker_queue_waiting_length_mean"].mean()
         avg_roaster_queue = df["roaster_queue_waiting_length_mean"].mean()
@@ -215,7 +215,7 @@ if simulation_results:
         st.plotly_chart(fig, use_container_width=True)
 
         st.markdown("""
-        **ℹ️ What does this mean?**  
+        **ℹ️ Info:**  
         This chart shows the **average number of batches waiting** in line for each resource (worker, roaster, packing machine)  
         **across all replications** of the simulation.
 
@@ -225,36 +225,12 @@ if simulation_results:
         These queue lengths are time-weighted, meaning they're averaged over the entire simulation time.
         """)
 
-            
-
-    # --- Tab 4: Detailed Rep View ---
-    with tab4:
-        st.subheader("🔍 Choose a replikation")
-        selected_index = st.selectbox("Replikation wählen:", df.index, format_func=lambda i: f"Replikation {i+1}")
-        selected_row = df.loc[selected_index]
-
-        st.markdown(f"### 📄 Kennzahlen für Replikation {selected_index + 1}")
-        st.json(selected_row.drop("worker_occupancy").to_dict(), expanded=False)
-
-        # Occupancy Chart
-        occupancy_data = selected_row["worker_occupancy"]
-        if isinstance(occupancy_data, dict) and "t" in occupancy_data and "Occupancy of Worker.x" in occupancy_data:
-            df_occ = pd.DataFrame({
-                "Time": list(occupancy_data["t"].values()),
-                "Occupancy": list(occupancy_data["Occupancy of Worker.x"].values())
-            })
-            fig = px.line(df_occ, x="Time", y="Occupancy",
-                          title="👷 Arbeiterauslastung über Zeit",
-                          labels={"Time": "Zeit", "Occupancy": "Anteil Belegt"},
-                          markers=True)
-            fig.update_layout(yaxis_range=[0, 1])
-            st.plotly_chart(fig, use_container_width=True)
-        else:
-            st.warning("⚠️ Keine gültigen Occupancy-Daten verfügbar.")
-
-else:
-    st.warning("🚫 Keine Simulationsergebnisse verfügbar.")
-
+#----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+# --- Tab 3: All data ---
+#----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+with tab3:
+    st.subheader("📋 Rawdata:")
+    st.dataframe(df, use_container_width=True)
 
 
 
