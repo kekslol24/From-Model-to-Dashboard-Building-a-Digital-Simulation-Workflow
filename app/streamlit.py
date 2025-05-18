@@ -116,7 +116,7 @@ if simulation_results:
         cols_to_include = numeric_cols.drop(["replication_nr", "run"], errors="ignore")
 
         mean_df = df_means[cols_to_include].mean().round(2).reset_index()
-        mean_df.columns = ["Metrik", "Mittelwert"]
+        mean_df.columns = ["Metric", "Mean"]
         st.dataframe(mean_df, use_container_width=True)
 
         #-----------------------------------------------------------------------------------------------------------------
@@ -140,39 +140,57 @@ if simulation_results:
         st.markdown("""
         ℹ️ **Info:** This boxplot shows the distribution of average occupancy for each resource type (Worker, Packing Machine, Roaster) across all replications.""")
 
-        #-----------------------------------------------------------------------------------------------------------------
-        st.subheader("Production Summary")
-        total_contracts = df["total_contracts_generated"].sum()
-        total_batches = df["total_batches"].sum()
-        total_finished_contracts = df["total_contracts_finished"].sum()
-        summary_df = pd.DataFrame({
-            "Metric": ["Contracts Created", "Batches Processed", "Contracts Finished"],
-            "Total": [total_contracts, total_batches, total_finished_contracts]
-        })
-        st.table(summary_df)
+        # #-----------------------------------------------------------------------------------------------------------------
+        # st.subheader("Production Summary")
+        # total_contracts = df["total_contracts_generated"].sum()
+        # total_batches = df["total_batches"].sum()
+        # total_finished_contracts = df["total_contracts_finished"].sum()
+        # summary_df = pd.DataFrame({
+        #     "Metric": ["Contracts Created", "Batches Processed", "Contracts Finished"],
+        #     "Total": [total_contracts, total_batches, total_finished_contracts]
+        # })
+        # st.table(summary_df)
 
         #-----------------------------------------------------------------------------------------------------------------
-        #Coffe 
-        st.subheader("Total Arabica/Robusta")
-        #Pie Chart data
-        arabica_mean = df["bean_Arabica_count"].sum()
-        robusta_mean = df["bean_Robusta_count"].sum()
-        avg_total_batches = df["total_batches"].sum()
-        # Pie Chart 
+        # --- Coffee Section ---
+        st.subheader("Distribution Arabica/Robusta")
+
+        # Mean values for pie chart (proportional view)
+        arabica_mean = df["bean_Arabica_count"].mean()
+        robusta_mean = df["bean_Robusta_count"].mean()
+        avg_total_batches = df["total_batches"].mean()
+
+        # Total values for summary display
+        arabica_sum = df["bean_Arabica_count"].sum()
+        robusta_sum = df["bean_Robusta_count"].sum()
+        total_batches = df["total_batches"].sum()
+        total_contracts = df["total_contracts_generated"].sum()
+        finished_contracts = df["total_contracts_finished"].sum()
+
+        # Pie Chart
         coffee_df = pd.DataFrame({
             "Beantype": ["Arabica", "Robusta"],
-            "Count": [arabica_mean, robusta_mean]
+            "Mean": [arabica_mean, robusta_mean]
         })
-        st.markdown(f"Total batches over all runs:`{avg_total_batches}`")
         fig = px.pie(
             coffee_df,
             names="Beantype",
-            values="Count",
-            hole=0.4  # Optional: donut style
+            values="Mean",
+            hole=0.4
         )
         st.plotly_chart(fig, use_container_width=True)
-        st.markdown("""
-        ℹ️ **Info:** This pie chart shows the distribution of Arabica and Robusta beans processed across all batches.""")
+
+        # Markdown with totals
+        st.markdown(f"""
+        ℹ️ **Info:** This pie chart shows the *mean distribution* of Arabica and Robusta beans per replication.
+
+        __Total__ values across all replications:
+        - **Arabica beans**: `{arabica_sum}`
+        - **Robusta beans**: `{robusta_sum}`
+        - **Contracts generated**: `{total_contracts}`
+        - **Total batches processed**: `{total_batches}`
+        - **Contracts finished**: `{finished_contracts}`
+        """)
 
         #-----------------------------------------------------------------------------------------------------------------
         st.subheader("Boxplot of batch durations")
