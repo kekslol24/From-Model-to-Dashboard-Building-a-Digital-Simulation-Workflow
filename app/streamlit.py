@@ -250,7 +250,7 @@ if simulation_results:
 
         # Display as markdown table
         st.markdown(f"""
-        ### 📉 Average Unused Capacity per Replication
+        ### Average Unused Capacity per Replication
 
         | Metric                     | Value (units) |
         |----------------------------|----------------|
