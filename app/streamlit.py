@@ -65,7 +65,7 @@ with tab1:
     # --- Simulation settings 
     st.markdown("#### Simulation Settings")
     contract_generator_iat = st.slider("Contract Generator IAT", 1, 200, 50)
-    n_replications = st.slider("Number of Replications", 10, 1000, 100)
+    n_replications = st.slider("Number of Replications", 10, 1000, 100, step=10)
     run_duration = st.slider("Run Duration", 100, 5000, 1000, step=100)
 
     # --- Batch settings 
@@ -112,6 +112,7 @@ if simulation_results:
         df_means = df.copy()
 
         # Select all numeric columns and exclude 'replication_nr' and 'run'
+
         numeric_cols = df_means.select_dtypes(include="number").columns
         cols_to_include = numeric_cols.drop(["replication_nr", "run"], errors="ignore")
 
@@ -243,6 +244,21 @@ if simulation_results:
         These queue lengths are time-weighted, meaning they're averaged over the entire simulation time.
         """)
 
+        #-----------------------------------------------------------------------------------------------------------------
+        # Calculate unused capacity per replication (identical value for each run)
+        unused_capacity_per_replication = (df["total_batches"].mean() * batch_capacity) - (df["total_contracts_generated"].mean() * coffee_amount)
+
+        # Display as markdown table
+        st.markdown(f"""
+        ### 📉 Average Unused Capacity per Replication
+
+        | Metric                     | Value (units) |
+        |----------------------------|----------------|
+        | Mean Unused Capacity       | `{int(unused_capacity_per_replication)}` |
+        """)
+        st.markdown("""
+        **ℹ️ Info:**  
+        This table shows the **average unused machine capacity** per replication due to partially filled batches. """)
 #----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # --- Tab 3: All data ---
 #----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
