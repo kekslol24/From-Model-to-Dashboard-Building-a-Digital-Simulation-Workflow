@@ -157,13 +157,13 @@ if simulation_results:
         st.subheader("Distribution Arabica/Robusta")
 
         # Mean values for pie chart (proportional view)
-        arabica_mean = df_means["bean_Arabica_count"].mean()
-        robusta_mean = df["bean_Robusta_count"].mean()
+        arabica = df_means["bean_Arabica_count"].count()
+        robusta = df_means["bean_Robusta_count"].count()
         avg_total_batches = df["total_batches"].mean()
         # Pie Chart
         coffee_df = pd.DataFrame({
             "Beantype": ["Arabica", "Robusta"],
-            "Count": [arabica_mean, robusta_mean]
+            "Count": [arabica, robusta]
         })
         fig = px.pie(
             coffee_df,
@@ -198,7 +198,7 @@ if simulation_results:
         ℹ️ **Info:** This boxplot shows the time taken for each batch to be processed across all replications.""")
 
         #-----------------------------------------------------------------------------------------------------------------  
-        st.subheader("Average Waiting Line Length per Resource (All Replications)")
+        st.subheader("Average waiting line length per resource (All replications)")
         # Compute averages across all replications
         avg_worker_queue = df["worker_queue_waiting_length_mean"].mean()
         avg_roaster_queue = df["roaster_queue_waiting_length_mean"].mean()
