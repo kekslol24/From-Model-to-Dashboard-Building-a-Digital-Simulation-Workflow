@@ -181,16 +181,14 @@ if simulation_results:
         )
         st.plotly_chart(fig, use_container_width=True)
 
-        # Markdown with totals
+        # Markdown with mean values
         st.markdown(f"""
-        ℹ️ **Info:** This pie chart shows the *mean distribution* of Arabica and Robusta beans per replication.
+        ℹ️ **Info:** This pie chart shows the *mean distribution* of Arabica and Robusta beans **per replication**.
 
-        __Total__ values across all replications:
-        - **Arabica beans**: `{arabica_sum}`
-        - **Robusta beans**: `{robusta_sum}`
-        - **Contracts generated**: `{total_contracts}`
-        - **Total batches processed**: `{total_batches}`
-        - **Contracts finished**: `{finished_contracts}`
+        __Mean values per replication:__
+        - **Arabica beans**: `{arabica_mean:.2f}`
+        - **Robusta beans**: `{robusta_mean:.2f}`
+        - **Total beans**: `{arabica_mean + robusta_mean:.2f}`
         """)
 
         #-----------------------------------------------------------------------------------------------------------------
@@ -246,15 +244,16 @@ if simulation_results:
 
         #-----------------------------------------------------------------------------------------------------------------
         # Calculate unused capacity per replication (identical value for each run)
-        unused_capacity_per_replication = (df["total_batches"].mean() * batch_capacity) - (df["total_contracts_generated"].mean() * coffee_amount)
+        unused_coffee = batch_capacity - (coffee_amount % batch_capacity) if coffee_amount % batch_capacity != 0 else 0
+
 
         # Display as markdown table
         st.markdown(f"""
-        ### Average Unused Capacity per Replication
+        ### Average Unused Capacity per contract
 
-        | Metric                     | Value (units) |
-        |----------------------------|----------------|
-        | Mean Unused Capacity       | `{int(unused_capacity_per_replication)}` |
+        | Metric                     | Value (units) per contract | Per replication |
+        |----------------------------|----------------|----------------| 
+        | Mean Unused Capacity       | `{int(unused_coffee)}` | `{int(unused_coffee * n_replications)}`|
         """)
         st.markdown("""
         **ℹ️ Info:**  
