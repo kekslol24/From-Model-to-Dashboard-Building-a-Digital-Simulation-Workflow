@@ -157,40 +157,26 @@ if simulation_results:
         st.subheader("Distribution Arabica/Robusta")
 
         # Mean values for pie chart (proportional view)
-        arabica_mean = df["bean_Arabica_count"].mean()
+        arabica_mean = df_means["bean_Arabica_count"].mean()
         robusta_mean = df["bean_Robusta_count"].mean()
         avg_total_batches = df["total_batches"].mean()
-
-        # Total values for summary display
-        arabica_sum = df["bean_Arabica_count"].sum()
-        robusta_sum = df["bean_Robusta_count"].sum()
-        total_batches = df["total_batches"].sum()
-        total_contracts = df["total_contracts_generated"].sum()
-        finished_contracts = df["total_contracts_finished"].sum()
-
         # Pie Chart
         coffee_df = pd.DataFrame({
             "Beantype": ["Arabica", "Robusta"],
-            "Mean": [arabica_mean, robusta_mean]
+            "Count": [arabica_mean, robusta_mean]
         })
         fig = px.pie(
             coffee_df,
             names="Beantype",
-            values="Mean",
+            values="Count",
             hole=0.4
         )
         st.plotly_chart(fig, use_container_width=True)
 
         # Markdown with mean values
         st.markdown(f"""
-        ℹ️ **Info:** This pie chart shows the *mean distribution* of Arabica and Robusta beans **per replication**.
-
-        __Mean values per replication:__
-        - **Arabica beans**: `{arabica_mean:.2f}`
-        - **Robusta beans**: `{robusta_mean:.2f}`
-        - **Total beans**: `{arabica_mean + robusta_mean:.2f}`
-        """)
-
+        ℹ️ **Info:** This pie chart shows the *mean distribution* of Arabica and Robusta beans **per replication**. """)
+        
         #-----------------------------------------------------------------------------------------------------------------
         st.subheader("Boxplot of batch durations")
         # Collect all durations from all replications into one list
@@ -236,24 +222,24 @@ if simulation_results:
         This chart shows the **average number of batches waiting** in line for each resource (worker, roaster, packing machine)  
         **across all replications** of the simulation.
 
-        - A **higher value** means the resource was a possible **bottleneck**  resulting in the waiting batches.
+        - A **higher value** means the resource was a possible **bottleneck**, resulting in waiting batches.  
         - A value near **0** means the resource was almost always available.
 
-        These queue lengths are time-weighted, meaning they're averaged over the entire simulation time.
+        These queue lengths are time-weighted, meaning they are averaged over the entire simulation time.
         """)
-
         #-----------------------------------------------------------------------------------------------------------------
         # Calculate unused capacity per replication (identical value for each run)
         unused_coffee = batch_capacity - (coffee_amount % batch_capacity) if coffee_amount % batch_capacity != 0 else 0
-
-
-        # Display as markdown table
+        mean_contracts = float(df["total_contracts_generated"].mean())  # ensure this is a Python float
+        # Calculate unused capacity per contract
+        unused_per_replication = unused_coffee * mean_contracts
+        # Display the table
         st.markdown(f"""
-        ### Average Unused Capacity per contract
+        ###Average Unused Capacity per Contract
 
-        | Metric                     | Value (units) per contract | Per replication |
-        |----------------------------|----------------|----------------| 
-        | Mean Unused Capacity       | `{int(unused_coffee)}` | `{int(unused_coffee * n_replications)}`|
+        | Metric                 | Per Contract (units) | Per Replication (units) |
+        |------------------------|----------------------|-------------------------|
+        | Mean Unused Capacity   | `{unused_coffee}`    | `{int(unused_per_replication)}` |
         """)
         st.markdown("""
         **ℹ️ Info:**  
