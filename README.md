@@ -38,4 +38,4 @@ Prerequisites:
     docker compose up
 ```
 6. Access the web application:
-    http://localhost:<port of your choice>
+    http://localhost:"port of choice"
