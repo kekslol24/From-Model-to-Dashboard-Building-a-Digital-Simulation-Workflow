@@ -26,6 +26,7 @@ This project is developed as part of our coursework by:
 Prerequisites:
 - Docker installed on your machine
 - Docker Compose installed on your machine
+- Docker Desktop running
 1. Clone the repository
 2. Navigate to the project directory
 3. Open the app directory in an integrated terminal.
@@ -38,4 +39,6 @@ Prerequisites:
     docker compose up
 ```
 6. Access the web application:
-    http://localhost:"port of choice"
+    http://localhost:'port'
+7. Stop the Docker container:
+   Ctrl + C
