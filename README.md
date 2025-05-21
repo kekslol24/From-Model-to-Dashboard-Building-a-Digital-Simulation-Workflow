@@ -22,7 +22,7 @@ This project is developed as part of our coursework by:
 - **[Ruben Schmid]**  
 
 
-### Docker Setup
+## Docker Setup
 Prerequisites:
 - Docker installed on your machine
 - Docker Compose installed on your machine
