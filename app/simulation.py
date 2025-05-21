@@ -9,6 +9,7 @@ app = FastAPI()
 # Simulationscode hier einfügen, z.B. deine `Contract`, `Batch` und `run_simulation` Klassen – vorher schon definiert
 class Contract(sim.Component):
     def setup(self):
+        self.env.contracts_created.append(self)
         self.menge = self.env.parameters["CoffeeAmount"]  # Menge an Kaffee welche bestellt werden
         self.batch_capacity = self.env.parameters["BatchCapacity"]  # Kapazität eines Batches
         self.num_batches = int(self.menge // self.batch_capacity) + (1 if self.menge % self.batch_capacity > 0 else 0)
@@ -102,11 +103,11 @@ def run_simulation(run_number, parameters): # Parameter z.b als Dictionary über
 
     # Ressourcen hinzufügen
     env.roaster = sim.Resource(name="Roaster", capacity=parameters["RoasterCapacity"] )              # wie viele Röster gleichzeitig arbeiten können
-    env.packing_machine = sim.Resource(name="PackingMachine", capacity=parameters["PackingMachineCapacity"]) # wie viele Abfüllmaschinen gleichzeitig arbeiten können
+    env.packing_machine = sim.Resource(name="PackingMachine", capacity=parameters["PackingMachineCapacity"], monitor=True) # wie viele Abfüllmaschinen gleichzeitig arbeiten können
     env.worker = sim.Resource(name="Worker", capacity=parameters["WorkerCapacity"], monitor=True) # wie viele Arbeiter gleichzeitig arbeiten können
     # Contract-Generator hinzufügen
     env.contract_generator = sim.ComponentGenerator(Contract, iat=parameters["ContractGeneratorIAT"]) # Allenfalls noch anpassen
-
+    env.contracts_created = [] #For counting the generated contracts
     # Simulation starten
     env.run(till=parameters["RunDuration"])
     return env
@@ -114,38 +115,67 @@ def run_simulation(run_number, parameters): # Parameter z.b als Dictionary über
 def analyze_results(env):
     df_log = pd.DataFrame(env.log)
 
+    # Batch durations
+    batch_durations = df_log["duration"].dropna().tolist()
+
     # Duration stats
     durations = df_log["duration"].dropna() if "duration" in df_log.columns else pd.Series(dtype=float)
     mean_duration = durations.mean() if not durations.empty else np.nan
     max_duration = durations.max() if not durations.empty else np.nan
     min_duration = durations.min() if not durations.empty else np.nan
-    total_batches = len(df_log)
+    #total_batches = len(df_log)
 
+
+
+    
     # Bean type counts
     bean_counts = df_log["BeanType"].value_counts().to_dict() if "BeanType" in df_log.columns else {}
 
-    # Throughput
-    throughput = total_batches / (env.now() / 100) if env.now() else 0
+    # Throughput/contracts created and finished
+    contracts_created = len(env.contracts_created)
+    coffee_amount = env.parameters["CoffeeAmount"]
+    batch_capacity = env.parameters["BatchCapacity"]
+    expected_batches_per_contract = np.ceil(coffee_amount / batch_capacity)
+    total_batches = len(df_log)
+    contracts_finished = int(total_batches // expected_batches_per_contract)
 
-    # Worker occupancy values (for violin plot)
-    df_occ = env.worker.occupancy.as_dataframe()
-    worker_occupancy = df_occ["Occupancy of Worker.x"].tolist()
+
+    # Worker occupancy values (for plots)
+    df_occ_worker = env.worker.occupancy.as_dataframe()
+    worker_occupancy = df_occ_worker["Occupancy of Worker.x"].tolist()
+
+    # New: Packing Machine
+    df_occ_packing = env.packing_machine.occupancy.as_dataframe()
+    packing_occupancy = df_occ_packing["Occupancy of PackingMachine.x"].tolist()
+
+    # New: Roaster
+    df_occ_roaster = env.roaster.occupancy.as_dataframe()
+    roaster_occupancy = df_occ_roaster["Occupancy of Roaster.x"].tolist()
 
     # Final result dict
     result = {
         "run": env.run_number,
         "worker_occupancy": worker_occupancy,
-        "worker_queue_mean": env.worker.requesters().length.mean(),
+        "worker_occupancy_mean": env.worker.occupancy.mean(),#Length of stay wäre auch noch interessant. Dauer wie lange Jobs warten bis angefangen
+        "worker_queue_waiting_length_mean": env.worker.requesters().length.mean(), #The average number of components waiting (in the queue) for the  resource at any point in time during the simulation.
+        "roaster_queue_waiting_length_mean": env.roaster.requesters().length.mean(),
+        "packing_queue_waiting_length_mean": env.packing_machine.requesters().length.mean(),
         "duration_avg": float(mean_duration),
         "duration_max": float(max_duration),
         "duration_min": float(min_duration),
-        "total_orders": total_batches / 2,
-        "batch_size": env.parameters["BatchCapacity"],
+        "batch_durations": batch_durations,
 
-        "total_batches": total_batches,
-        "system_throughput": throughput, # Throughput of batches per 100 time units
-        "roaster_occupancy": env.roaster.occupancy.mean(),
-        "packing_occupancy": env.packing_machine.occupancy.mean(),
+        "total_batches": len(batch_durations),
+
+        "total_contracts_generated": len(env.contracts_created),
+        "total_contracts_finished": contracts_finished,
+        
+        "batch_size": env.parameters["BatchCapacity"],
+        "packing_occupancy": packing_occupancy,
+        "roaster_occupancy": roaster_occupancy,
+        "roaster_occupancy_mean": env.roaster.occupancy.mean(),
+        "packing_occupancy_mean": env.packing_machine.occupancy.mean(),
+
     }
 
     # Add bean type counts

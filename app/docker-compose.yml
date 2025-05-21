@@ -3,8 +3,14 @@ services:
     container_name: api
     build: .
     ports:
-      - "${API_PORT}:${API_PORT}"
+      - "${API_PORT}:${API_PORT}" 
     env_file:
       - .env
     command: >
       sh -c "uvicorn main:app --host ${API_HOST} --port ${API_PORT} --reload"
+    networks:
+      - my_shared_network # Correctly connects the api service
+
+networks:
+  my_shared_network:
+    external: true
