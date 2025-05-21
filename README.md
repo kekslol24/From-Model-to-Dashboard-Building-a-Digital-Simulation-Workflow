@@ -21,6 +21,22 @@ This project is developed as part of our coursework by:
 - **[Florian Vollmer]**  
 - **[Ruben Schmid]**  
 
+"-------"
 
-
-
+### Docker Setup
+Prerequisites:
+- Docker installed on your machine
+- Docker Compose installed on your machine
+1. Clone the repository
+2. Navigate to the project directory
+3. Open the app directory in an integrated terminal.
+4. Build the Docker image:
+```bash
+    docker compose build
+```
+5. Run the Docker container:
+```bash
+    docker compose up
+```
+6. Access the web application:
+    http://localhost:<port of your choice>
