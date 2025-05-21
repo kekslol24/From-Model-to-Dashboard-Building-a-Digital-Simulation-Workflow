@@ -27,6 +27,10 @@ Prerequisites:
 - Docker installed on your machine
 - Docker Compose installed on your machine
 - Docker Desktop running
+- If not already created, create a network for the Docker container, in this case `my_shared_network`:
+```bash
+    docker network create my_shared_network
+```
 1. Clone the repository
 2. Navigate to the project directory
 2.1 If necessary, the port can be changed in the .env file.
