@@ -29,6 +29,7 @@ Prerequisites:
 - Docker Desktop running
 1. Clone the repository
 2. Navigate to the project directory
+2.1 If necessary, the port can be changed in the .env file.
 3. Open the app directory in an integrated terminal.
 4. Build the Docker image:
 ```bash
