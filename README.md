@@ -21,7 +21,6 @@ This project is developed as part of our coursework by:
 - **[Florian Vollmer]**  
 - **[Ruben Schmid]**  
 
-"-------"
 
 ### Docker Setup
 Prerequisites:
